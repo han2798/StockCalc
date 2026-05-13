@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台股獲利計算機 V2.0 PRO</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", Arial, sans-serif; background-color: #f0f2f5; padding: 20px; margin: 0;}
+        .page-container { max-width: 1300px; margin: 0 auto; }
+        
+        /* 頂部導航分頁樣式 */
+        .tabs-container {
+            display: flex;
+            background-color: #fff;
+            border-radius: 10px 10px 0 0;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 15px 20px;
+            text-align: center;
+            background-color: #f8f9fa;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 16px;
+            font-weight: bold;
+            color: #555;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .tab-btn:hover { background-color: #e9ecef; }
+        .tab-btn.active {
+            background-color: #fff;
+            color: #0056b3;
+            border-bottom: 3px solid #0056b3;
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* 版面架構 */
+        .main-wrapper { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: start; }
+        .single-wrapper { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; max-width: 900px; margin: 0 auto;}
+        
+        .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #d93025; margin-bottom: 20px; font-weight: bold; }
+        h3 { color: #0056b3; margin-bottom: 15px; font-size: 1.2em; border-bottom: 2px solid #eee; padding-bottom: 5px; }
+        .grid-container { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; align-items: start; }
+        .input-group { margin-bottom: 15px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end;}
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; font-size: 14px;}
+        .status-badge { color: #d93025; font-weight: bold; margin-left: 5px; }
+        .original-value { font-size: 13px; color: #6c757d; font-weight: normal; margin-left: 5px; }
+        
+        input[type="number"], input[type="text"], select { 
+            width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; box-sizing: border-box; transition: 0.3s;
+        }
+        input:read-only { background-color: #e9ecef; color: #d93025; font-weight: bold; cursor: not-allowed; border-color: #d93025; }
+        input.normal-readonly { background-color: #e9ecef; color: #495057; border-color: #ccc; }
+        
+        .radio-group { display: flex; align-items: center; gap: 15px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; background-color: #fff; height: 44px; box-sizing: border-box;}
+        .radio-group label { display: flex; align-items: center; cursor: pointer; font-weight: normal; margin-bottom: 0;}
+        .radio-group input[type="radio"] { margin-right: 5px; width: 18px; height: 18px; cursor: pointer; }
+        
+        button.clear-btn { width: 100%; padding: 10px; background-color: #dc3545; color: white; border: none; border-radius: 5px; font-size: 15px; cursor: pointer; transition: 0.3s; margin-top: 15px; font-weight: bold;}
+        button.clear-btn:hover { background-color: #c82333; }
+        
+        .result-table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        .result-table th, .result-table td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
+        .result-table th { background-color: #f8f9fa; color: #333; font-weight: bold;}
+        .result-table .border-left { border-left: 2px solid #ddd; }
+        
+        .profit { color: #e60012; font-weight: bold; } 
+        .loss { color: #009933; font-weight: bold; }   
+        .roi-badge { font-size: 12px; margin-left: 5px; font-weight: normal; }
+        .roi-profit { color: #e60012; }
+        .roi-loss { color: #009933; }
+        .note { font-size: 13px; color: #888; margin-top: 15px; text-align: center; }
+        
+        .independent-breakdown { margin-top: 25px; padding-top: 20px; border-top: 2px dashed #ddd; display: none; }
+        .independent-breakdown h4 { color: #0056b3; text-align: center; margin-bottom: 15px; font-size: 1.1em; font-weight:bold;}
+        .sub-table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);}
+        .sub-table th, .sub-table td { padding: 10px 6px; text-align: center; border-bottom: 1px solid #eee; }
+        .sub-table th { background-color: #f1f3f5; color: #495057; font-weight: bold;}
+        .addon-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; background: #f8f9fa; padding: 8px 12px; border-radius: 5px; border: 1px solid #eee;}
+        .addon-row span { font-weight: bold; color: #555; white-space: nowrap; font-size: 13px;}
+        .addon-row input { padding: 8px; font-size: 14px; height: 36px;}
+
+        /* Placeholder styles */
+        .placeholder-content { text-align: center; padding: 50px; color: #666; }
+        .placeholder-content h3 { color: #0056b3; font-size: 24px; border: none;}
+
+        @media (max-width: 1024px) {
+            .main-wrapper { grid-template-columns: 1fr; }
+            .grid-container { grid-template-columns: 1fr; gap: 10px; }
+            .tabs-container { flex-wrap: wrap; }
+            .tab-btn { flex-basis: 50%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-container">
+    
+    <!-- 頂部分頁導航 -->
+    <div class="tabs-container">
+        <button class="tab-btn active" onclick="switchTab(event, 'tab-standard')">📊 標準現股 / 當沖</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-oddlot')">🧩 零股模式</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-futures')">📈 期貨模式</button>
+        <button class="tab-btn" onclick="switchTab(event, 'tab-inventory')">💼 庫存模式</button>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 分頁內容 1：標準現股 (V1.0) -->
+    <!-- ========================================================================= -->
+    <div id="tab-standard" class="tab-content active">
+        <div class="main-wrapper">
+            <div class="container left-panel">
+                <h2>台股獲利計算機 (Ver 1.0)</h2>
+                <div class="grid-container">
+                    <div class="left-column">
+                        <div class="input-group">
+                            <label for="costPrice">買進成本 (元) <span id="costStatus" class="status-badge"></span><span id="costOriginal" class="original-value"></span></label>
+                            <input type="number" id="costPrice" placeholder="例如：50.0 (空單填放空價)" step="0.1">
+                        </div>
+                        <div class="input-group">
+                            <label for="currentPrice">目前股價 / 預估賣出價 (元)</label>
+                            <input type="number" id="currentPrice" placeholder="例如：52.5 (空單填回補價)" step="0.1">
+                        </div>
+                        <div class="input-group">
+                            <label for="stockCount">持有張數 (張) <span id="countStatus" class="status-badge"></span><span id="countOriginal" class="original-value"></span></label>
+                            <input type="number" id="stockCount" placeholder="例如：1" min="1" step="1" value="1">
+                        </div>
+                    </div>
+                    <div class="right-column">
+                        <div class="input-group">
+                            <label for="discount">手續費折扣 (折數)</label>
+                            <input type="number" id="discount" placeholder="例如：28 (空白表示無折扣)" min="1" max="100" step="1">
+                        </div>
+                        <div class="input-group">
+                            <label for="breakEvenPrice">當沖損益平衡價 / 留倉損益平衡價</label>
+                            <input type="text" id="breakEvenPrice" class="normal-readonly" readonly placeholder="系統自動計算">
+                        </div>
+                        <div class="input-group">
+                            <label>操作方向 (多單/空單)</label>
+                            <div class="radio-group">
+                                <label><input type="radio" name="direction" value="long" checked> 多單</label>
+                                <label><input type="radio" name="direction" value="short"> 空單</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="resultArea" style="display:none; margin-top: 20px;">
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th colspan="3" style="color: #d93025; font-size: 1.1em;" id="thHold">持股 (留倉)</th>
+                                <th colspan="3" class="border-left" style="color: #d93025; font-size: 1.1em;" id="thDayTrade">當沖</th>
+                            </tr>
+                            <tr>
+                                <th>交易張數</th>
+                                <th>預估總獲利 (報酬率%)</th>
+                                <th>獲利細項 (均價/張)</th>
+                                <th class="border-left">交易張數</th>
+                                <th>預估總獲利 (報酬率%)</th>
+                                <th>獲利細項 (均價/張)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultBody"></tbody>
+                    </table>
+                    <p class="note" id="resultNote">*總計已包含：手續費、證交稅(留倉0.3%、當沖0.15%)。報酬率算法：淨利 / (總成本+買進手續費)</p>
+                </div>
+            </div>
+
+            <div class="container right-panel">
+                <h3>未來加碼預先計算區</h3>
+                <div class="input-group" style="margin-bottom: 10px;">
+                    <label for="addonCount" style="font-size: 13px;">預定加碼次數 (上限 10 次)</label>
+                    <input type="number" id="addonCount" placeholder="請輸入加碼次數，例如：2" min="1" max="10" step="1" oninput="generateAddonRows()" style="height: 40px; font-size: 15px;">
+                    <p style="font-size: 12px; color: #888; margin-top: 5px;">*輸入次數後立即自動加碼計算。</p>
+                </div>
+                <div id="addonRowsContainer"></div>
+                <button class="clear-btn" onclick="clearAddons()" id="clearBtn" style="display:none;">清除加碼資料並還原</button>
+                <div class="independent-breakdown" id="independentBreakdown">
+                    <h4>🔍 各批次獨立損益分析</h4>
+                    <table class="sub-table">
+                        <thead>
+                            <tr>
+                                <th>批次</th>
+                                <th>價位</th>
+                                <th>張數</th>
+                                <th>留倉淨利 (ROI%)</th>
+                                <th>當沖淨利 (ROI%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="independentBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 分頁內容 2：零股模式 -->
+    <!-- ========================================================================= -->
+    <div id="tab-oddlot" class="tab-content">
+        <div class="main-wrapper">
+            <div class="container left-panel">
+                <h2>🧩 台股零股獲利計算機</h2>
+                <div class="grid-container">
+                    <div class="left-column">
+                        <div class="input-group">
+                            <label for="oddCost">買進成本 (元) <span id="oddCostStatus" class="status-badge"></span><span id="oddCostOriginal" class="original-value"></span></label>
+                            <input type="number" id="oddCost" placeholder="例如：1050.0" step="0.1">
+                        </div>
+                        <div class="input-group">
+                            <label for="oddPrice">目前股價 / 預估賣出價 (元)</label>
+                            <input type="number" id="oddPrice" placeholder="例如：1080.0" step="0.1">
+                        </div>
+                        <div class="input-group">
+                            <label for="oddShares">持有股數 (股) <span id="oddCountStatus" class="status-badge"></span><span id="oddCountOriginal" class="original-value"></span></label>
+                            <input type="number" id="oddShares" placeholder="例如：50" min="1" max="999" step="1" value="50">
+                        </div>
+                    </div>
+                    <div class="right-column">
+                        <div class="input-group">
+                            <label for="oddDiscount">手續費折扣 (折數)</label>
+                            <input type="number" id="oddDiscount" placeholder="例如：28 (空白表示無折扣)" min="1" max="100" step="1">
+                        </div>
+                        <div class="input-group">
+                            <label for="oddMinFee">單筆最低手續費 (元)</label>
+                            <input type="number" id="oddMinFee" placeholder="預設：1" value="1" min="1" step="1">
+                        </div>
+                        <div class="input-group">
+                            <label>操作方向</label>
+                            <div class="radio-group">
+                                <label><input type="radio" name="oddDirection" value="long" checked> 多單</label>
+                                <label><input type="radio" name="oddDirection" value="short"> 空單</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="oddResultArea" style="display:none; margin-top: 20px;">
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th colspan="3" style="color: #0056b3; font-size: 1.1em;" id="oddThHold">零股盤中 / 盤後 (留倉稅 0.3%)</th>
+                                <th colspan="3" class="border-left" style="color: #0056b3; font-size: 1.1em;" id="oddThDayTrade">零股當沖 (稅減半 0.15%)</th>
+                            </tr>
+                            <tr>
+                                <th>交易股數</th>
+                                <th>預估總獲利 (報酬率%)</th>
+                                <th>買賣手續費加總</th>
+                                <th class="border-left">交易股數</th>
+                                <th>預估總獲利 (報酬率%)</th>
+                                <th>買賣手續費加總</th>
+                            </tr>
+                        </thead>
+                        <tbody id="oddResultBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 零股模式專屬的加碼區 -->
+            <div class="container right-panel">
+                <h3>未來加碼預先計算區 (零股)</h3>
+                <div class="input-group" style="margin-bottom: 10px;">
+                    <label for="oddAddonCount" style="font-size: 13px;">預定加碼次數 (上限 10 次)</label>
+                    <input type="number" id="oddAddonCount" placeholder="請輸入加碼次數，例如：2" min="1" max="10" step="1" oninput="generateOddAddonRows()" style="height: 40px; font-size: 15px;">
+                    <p style="font-size: 12px; color: #888; margin-top: 5px;">*輸入次數後立即自動加碼計算。</p>
+                </div>
+                <div id="oddAddonRowsContainer"></div>
+                <button class="clear-btn" onclick="clearOddAddons()" id="oddClearBtn" style="display:none;">清除加碼資料並還原</button>
+                <div class="independent-breakdown" id="oddIndependentBreakdown">
+                    <h4>🔍 各批次獨立損益分析</h4>
+                    <table class="sub-table">
+                        <thead>
+                            <tr>
+                                <th>批次</th>
+                                <th>價位</th>
+                                <th>股數</th>
+                                <th>留倉淨利 (ROI%)</th>
+                                <th>當沖淨利 (ROI%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="oddIndependentBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 分頁內容 3：期貨模式 -->
+    <!-- ========================================================================= -->
+    <div id="tab-futures" class="tab-content">
+        <div class="single-wrapper">
+            <div class="container">
+                <h2>📈 國內期貨獲利計算機</h2>
+                <div class="grid-container">
+                    <div class="left-column">
+                        <div class="input-group">
+                            <label for="futType">期貨商品種類</label>
+                            <select id="futType">
+                                <option value="200">大台指 (TX) - 200元/點</option>
+                                <option value="50">小台指 (MTX) - 50元/點</option>
+                                <option value="10">微台指 (TMF) - 10元/點</option>
+                                <option value="1000">電子期 (TE) - 1000元/點</option>
+                                <option value="250">金融期 (TF) - 250元/點</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="futIn">建倉點位</label>
+                            <input type="number" id="futIn" placeholder="例如：23000" step="1">
+                        </div>
+                        <div class="input-group">
+                            <label for="futOut">平倉點位</label>
+                            <input type="number" id="futOut" placeholder="例如：23050" step="1">
+                        </div>
+                    </div>
+                    <div class="right-column">
+                        <div class="input-group">
+                            <label for="futLots">交易口數</label>
+                            <input type="number" id="futLots" placeholder="例如：1" min="1" step="1" value="1">
+                        </div>
+                        <div class="input-group">
+                            <label for="futFee">單口手續費 (元)</label>
+                            <input type="number" id="futFee" placeholder="依您的券商設定輸入，例如：40">
+                        </div>
+                        <div class="input-group">
+                            <label>操作方向</label>
+                            <div class="radio-group">
+                                <label><input type="radio" name="futDirection" value="long" checked> 做多 (買進)</label>
+                                <label><input type="radio" name="futDirection" value="short"> 做空 (賣出)</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="futResultArea" style="display:none; margin-top: 20px;">
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th>交易口數</th>
+                                <th>損益點數差</th>
+                                <th>跳動回本點數 (含稅費)</th>
+                                <th>預估總淨利 (元)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="futResultBody"></tbody>
+                    </table>
+                    <p class="note">*總計已扣除：期交稅(十萬分之二) 與 買賣雙邊手續費。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 分頁內容 4：庫存模式 -->
+    <!-- ========================================================================= -->
+    <div id="tab-inventory" class="tab-content">
+        <div class="container">
+            <div class="placeholder-content">
+                <h3>💼 庫存模式建置中...</h3>
+                <p>統整帳戶多檔股票，一覽總合帳面損益，將於下一版本解鎖。</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- 分頁切換邏輯 ---
+    function switchTab(evt, tabId) {
+        let tabcontent = document.getElementsByClassName("tab-content");
+        for (let i = 0; i < tabcontent.length; i++) {
+            tabcontent[i].style.display = "none";
+            tabcontent[i].classList.remove("active");
+        }
+        let tablinks = document.getElementsByClassName("tab-btn");
+        for (let i = 0; i < tablinks.length; i++) {
+            tablinks[i].className = tablinks[i].className.replace(" active", "");
+        }
+        document.getElementById(tabId).style.display = "block";
+        document.getElementById(tabId).classList.add("active");
+        evt.currentTarget.className += " active";
+    }
+
+    // ==========================================
+    // 共用功能
+    // ==========================================
+    function getRoiHtml(profit, invested) {
+        let roi = (profit / invested) * 100;
+        let roiClass = profit > 0 ? "roi-profit" : (profit < 0 ? "roi-loss" : "");
+        let sign = profit > 0 ? "+" : "";
+        return `<span class="roi-badge ${roiClass}">(${sign}${roi.toFixed(2)}%)</span>`;
+    }
+
+    // ==========================================
+    // V1.0 標準現股模式 (維持原樣)
+    // ==========================================
+    let originalCost = null;
+    let originalCount = null;
+
+    function adjustTickSize() {
+        const inputs = ['costPrice', 'currentPrice', 'oddCost', 'oddPrice'];
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let val = parseFloat(el.value) || 0;
+            let step = "0.01";
+            if (val >= 1000) step = "5";
+            else if (val >= 500) step = "1";
+            else if (val >= 100) step = "0.5";
+            else if (val >= 50) step = "0.1";
+            else if (val >= 10) step = "0.05";
+            el.step = step;
+        });
+    }
+
+    function calculateBreakEven() {
+        const costInput = document.getElementById('costPrice').value;
+        const discountInput = document.getElementById('discount').value;
+        const isShort = document.querySelector('input[name="direction"][value="short"]').checked;
+        const cost = parseFloat(costInput);
+        if (isNaN(cost) || cost <= 0) { document.getElementById('breakEvenPrice').value = ""; return; }
+        const discountRate = discountInput ? (parseFloat(discountInput) / 100) : 1.0;
+        const totalFeeRate = 0.001425 * discountRate * 2;
+        const coefDayTrade = 1 + totalFeeRate + 0.0015; 
+        const coefOvernight = 1 + totalFeeRate + 0.003; 
+        let beDayTrade = !isShort ? cost * coefDayTrade : cost / coefDayTrade;
+        let beOvernight = !isShort ? cost * coefOvernight : cost / coefOvernight;
+        document.getElementById('breakEvenPrice').value = `${beDayTrade.toFixed(2)} / ${beOvernight.toFixed(2)} 元`;
+    }
+
+    function calculateSingleBatch(cost, count, price, discountInput, isShort) {
+        const discountRate = discountInput ? (parseFloat(discountInput) / 100) : 1.0;
+        const costAmount = cost * 1000;
+        const priceAmount = price * 1000;
+        let costFee = Math.floor(costAmount * 0.001425 * discountRate);
+        if(costFee < 20) costFee = 20;
+        let priceFee = Math.floor(priceAmount * 0.001425 * discountRate);
+        if(priceFee < 20) priceFee = 20;
+
+        let netProfitOvernight = 0, netProfitDayTrade = 0;
+        let totalInvested = costAmount + costFee; 
+
+        if (!isShort) {
+            netProfitOvernight = priceAmount - costAmount - costFee - priceFee - Math.floor(priceAmount * 0.003);
+            netProfitDayTrade = priceAmount - costAmount - costFee - priceFee - Math.floor(priceAmount * 0.0015);
+        } else {
+            netProfitOvernight = costAmount - priceAmount - costFee - priceFee - Math.floor(costAmount * 0.003);
+            netProfitDayTrade = costAmount - priceAmount - costFee - priceFee - Math.floor(costAmount * 0.0015);
+        }
+        
+        return {
+            overnightTotal: netProfitOvernight * count,
+            overnightPerSheet: netProfitOvernight,
+            dayTradeTotal: netProfitDayTrade * count,
+            dayTradePerSheet: netProfitDayTrade,
+            totalInvestedAmount: totalInvested * count
+        };
+    }
+
+    function generateAddonRows() {
+        const countInput = document.getElementById('addonCount');
+        let count = parseInt(countInput.value) || 0;
+        if (count > 10) { alert("系統機制設定為上限10次！"); count = 10; countInput.value = 10; }
+        const container = document.getElementById('addonRowsContainer');
+        const costInputEl = document.getElementById('costPrice');
+        const countInputEl = document.getElementById('stockCount');
+
+        if (count > 0) {
+            if (originalCost === null && originalCount === null) {
+                originalCost = parseFloat(costInputEl.value) || 0;
+                originalCount = parseInt(countInputEl.value) || 1;
+            }
+            costInputEl.readOnly = true; countInputEl.readOnly = true;
+            document.getElementById('clearBtn').style.display = 'block';
+            document.getElementById('costStatus').innerText = "(加碼後)";
+            document.getElementById('costOriginal').innerText = `(原:${originalCost})`;
+            document.getElementById('countStatus').innerText = "(加碼後)";
+            document.getElementById('countOriginal').innerText = `(原:${originalCount})`;
+            document.getElementById('thHold').innerText = "持股 (留倉) (加碼後)";
+            document.getElementById('thDayTrade').innerText = "當沖 (加碼後)";
+
+            let html = "";
+            for (let i = 1; i <= count; i++) {
+                let oldPrice = document.getElementById(`addonPrice${i}`) ? document.getElementById(`addonPrice${i}`).value : '';
+                let oldQty = document.getElementById(`addonQty${i}`) ? document.getElementById(`addonQty${i}`).value : '';
+                html += `<div class="addon-row"><span>第 ${i} 次</span><input type="number" id="addonPrice${i}" class="addon-price" placeholder="加碼價" step="0.1" value="${oldPrice}" oninput="calculateWeightedAverage()"><input type="number" id="addonQty${i}" class="addon-qty" placeholder="張數" min="1" step="1" value="${oldQty}" oninput="calculateWeightedAverage()"></div>`;
+            }
+            container.innerHTML = html;
+            calculateWeightedAverage(); 
+        } else {
+            clearAddons();
+        }
+    }
+
+    function calculateWeightedAverage() {
+        if (originalCost === null || originalCount === null) return;
+        let totalCostAmount = originalCost * originalCount, totalVolume = originalCount;
+        const addonPrices = document.querySelectorAll('.addon-price');
+        const addonQtys = document.querySelectorAll('.addon-qty');
+        for (let i = 0; i < addonPrices.length; i++) {
+            let p = parseFloat(addonPrices[i].value), q = parseInt(addonQtys[i].value);
+            if (!isNaN(p) && !isNaN(q) && p > 0 && q > 0) {
+                totalCostAmount += p * q; totalVolume += q;
+            }
+        }
+        document.getElementById('costPrice').value = (totalCostAmount / totalVolume).toFixed(2);
+        document.getElementById('stockCount').value = totalVolume;
+        adjustTickSize(); calculateBreakEven(); calculateProfit(); 
+    }
+
+    function clearAddons() {
+        document.getElementById('addonCount').value = '';
+        document.getElementById('addonRowsContainer').innerHTML = '';
+        document.getElementById('clearBtn').style.display = 'none';
+        
+        const costInputEl = document.getElementById('costPrice');
+        const countInputEl = document.getElementById('stockCount');
+        if (originalCost !== null) costInputEl.value = originalCost;
+        if (originalCount !== null) countInputEl.value = originalCount;
+        costInputEl.readOnly = false; countInputEl.readOnly = false;
+        
+        document.getElementById('costStatus').innerText = ""; document.getElementById('costOriginal').innerText = "";
+        document.getElementById('countStatus').innerText = ""; document.getElementById('countOriginal').innerText = "";
+        document.getElementById('thHold').innerText = "持股 (留倉)"; document.getElementById('thDayTrade').innerText = "當沖";
+        originalCost = null; originalCount = null;
+        calculateBreakEven(); calculateProfit(); 
+    }
+
+    function calculateProfit() {
+        const cost = parseFloat(document.getElementById('costPrice').value);
+        const price = parseFloat(document.getElementById('currentPrice').value);
+        const count = parseInt(document.getElementById('stockCount').value) || 1;
+        const discountInput = document.getElementById('discount').value;
+        const isShort = document.querySelector('input[name="direction"][value="short"]').checked;
+
+        const resultArea = document.getElementById('resultArea');
+        if (isNaN(cost) || isNaN(price)) { resultArea.style.display = "none"; return; }
+
+        const resultBody = document.getElementById('resultBody');
+        const indepBreakdown = document.getElementById('independentBreakdown');
+        const indepBody = document.getElementById('independentBody');
+        resultBody.innerHTML = ""; indepBody.innerHTML = ""; resultArea.style.display = "block";
+
+        let isAddonMode = (originalCost !== null && originalCount !== null);
+        let aggOvernightTotal = 0, aggDayTradeTotal = 0, aggInvestedTotal = 0;
+
+        if (isAddonMode) {
+            indepBreakdown.style.display = "block";
+            let initData = calculateSingleBatch(originalCost, originalCount, price, discountInput, isShort);
+            aggOvernightTotal += initData.overnightTotal; aggDayTradeTotal += initData.dayTradeTotal; aggInvestedTotal += initData.totalInvestedAmount;
+            indepBody.innerHTML += createIndepRowHTML("初始部位", originalCost, originalCount, initData);
+
+            const addonPrices = document.querySelectorAll('.addon-price');
+            const addonQtys = document.querySelectorAll('.addon-qty');
+            for (let i = 0; i < addonPrices.length; i++) {
+                let p = parseFloat(addonPrices[i].value), q = parseInt(addonQtys[i].value);
+                if (!isNaN(p) && !isNaN(q) && p > 0 && q > 0) {
+                    let addonData = calculateSingleBatch(p, q, price, discountInput, isShort);
+                    aggOvernightTotal += addonData.overnightTotal; aggDayTradeTotal += addonData.dayTradeTotal; aggInvestedTotal += addonData.totalInvestedAmount;
+                    indepBody.innerHTML += createIndepRowHTML(`第 ${i+1} 次`, p, q, addonData);
+                }
+            }
+        } else {
+            indepBreakdown.style.display = "none";
+        }
+
+        const baseData = calculateSingleBatch(cost, 1, price, discountInput, isShort);
+        for (let i = 1; i <= count; i++) {
+            let overTotal, dayTotal, investedTotal, avgOver, avgDay;
+            if (isAddonMode) {
+                overTotal = (aggOvernightTotal / count) * i; dayTotal = (aggDayTradeTotal / count) * i; investedTotal = (aggInvestedTotal / count) * i;
+                avgOver = aggOvernightTotal / count; avgDay = aggDayTradeTotal / count;
+            } else {
+                overTotal = baseData.overnightPerSheet * i; dayTotal = baseData.dayTradePerSheet * i; investedTotal = baseData.totalInvestedAmount * i;
+                avgOver = baseData.overnightPerSheet; avgDay = baseData.dayTradePerSheet;
+            }
+            let cOver = overTotal > 0 ? "profit" : (overTotal < 0 ? "loss" : ""), sOver = overTotal > 0 ? "+" : "";
+            let cDay = dayTotal > 0 ? "profit" : (dayTotal < 0 ? "loss" : ""), sDay = dayTotal > 0 ? "+" : "";
+            
+            resultBody.innerHTML += `<tr>
+                <td>${i} 張</td>
+                <td class="${cOver}">${sOver}${Math.round(overTotal).toLocaleString()} 元 <br>${getRoiHtml(overTotal, investedTotal)}</td>
+                <td style="font-size:13px; color:#666;">淨利 ${sOver}${Math.round(avgOver).toLocaleString()} 元/張</td>
+                <td class="border-left">${i} 張</td>
+                <td class="${cDay}">${sDay}${Math.round(dayTotal).toLocaleString()} 元 <br>${getRoiHtml(dayTotal, investedTotal)}</td>
+                <td style="font-size:13px; color:#666;">淨利 ${sDay}${Math.round(avgDay).toLocaleString()} 元/張</td>
+               </tr>`;
+        }
+    }
+
+    function createIndepRowHTML(label, price, qty, data) {
+        let cO = data.overnightTotal > 0 ? "profit" : (data.overnightTotal < 0 ? "loss" : ""), sO = data.overnightTotal > 0 ? "+" : "";
+        let cD = data.dayTradeTotal > 0 ? "profit" : (data.dayTradeTotal < 0 ? "loss" : ""), sD = data.dayTradeTotal > 0 ? "+" : "";
+        return `<tr><td style="font-weight:bold; color:#0056b3;">${label}</td><td>${price}</td><td>${qty}</td><td class="${cO}">${sO}${data.overnightTotal.toLocaleString()} <br>${getRoiHtml(data.overnightTotal, data.totalInvestedAmount)}</td><td class="${cD}">${sD}${data.dayTradeTotal.toLocaleString()} <br>${getRoiHtml(data.dayTradeTotal, data.totalInvestedAmount)}</td></tr>`;
+    }
+
+    ['costPrice', 'currentPrice', 'stockCount', 'discount'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => { adjustTickSize(); calculateBreakEven(); calculateProfit(); });
+    });
+    document.querySelectorAll('input[name="direction"]').forEach(r => r.addEventListener('change', () => { calculateBreakEven(); calculateProfit(); }));
+
+
+    // ==========================================
+    // V2.0 零股模式邏輯 (加入專屬加碼區)
+    // ==========================================
+    let oddOriginalCost = null;
+    let oddOriginalShares = null;
+
+    // 零股單一批次獲利計算
+    function calculateOddSingleBatch(cost, shares, price, discountInput, minFee, isShort) {
+        const discountRate = discountInput ? (parseFloat(discountInput) / 100) : 1.0;
+        const costAmount = cost * shares;
+        const priceAmount = price * shares;
+
+        let costFee = Math.floor(costAmount * 0.001425 * discountRate);
+        if(costFee < minFee) costFee = minFee;
+        let priceFee = Math.floor(priceAmount * 0.001425 * discountRate);
+        if(priceFee < minFee) priceFee = minFee;
+        
+        let totalFee = costFee + priceFee;
+        let netProfitOvernight = 0, netProfitDayTrade = 0;
+        let totalInvested = costAmount + costFee; 
+
+        if (!isShort) {
+            netProfitOvernight = priceAmount - costAmount - costFee - priceFee - Math.floor(priceAmount * 0.003);
+            netProfitDayTrade = priceAmount - costAmount - costFee - priceFee - Math.floor(priceAmount * 0.0015);
+        } else {
+            netProfitOvernight = costAmount - priceAmount - costFee - priceFee - Math.floor(costAmount * 0.003);
+            netProfitDayTrade = costAmount - priceAmount - costFee - priceFee - Math.floor(costAmount * 0.0015);
+        }
+
+        return {
+            overnightTotal: netProfitOvernight,
+            dayTradeTotal: netProfitDayTrade,
+            totalInvestedAmount: totalInvested,
+            totalFee: totalFee
+        };
+    }
+
+    function generateOddAddonRows() {
+        const countInput = document.getElementById('oddAddonCount');
+        let count = parseInt(countInput.value) || 0;
+        if (count > 10) { alert("系統機制設定為上限10次！"); count = 10; countInput.value = 10; }
+        const container = document.getElementById('oddAddonRowsContainer');
+        const costInputEl = document.getElementById('oddCost');
+        const sharesInputEl = document.getElementById('oddShares');
+
+        if (count > 0) {
+            if (oddOriginalCost === null && oddOriginalShares === null) {
+                oddOriginalCost = parseFloat(costInputEl.value) || 0;
+                oddOriginalShares = parseInt(sharesInputEl.value) || 1;
+            }
+            costInputEl.readOnly = true; sharesInputEl.readOnly = true;
+            document.getElementById('oddClearBtn').style.display = 'block';
+            document.getElementById('oddCostStatus').innerText = "(加碼後)";
+            document.getElementById('oddCostOriginal').innerText = `(原:${oddOriginalCost})`;
+            document.getElementById('oddCountStatus').innerText = "(加碼後)";
+            document.getElementById('oddCountOriginal').innerText = `(原:${oddOriginalShares})`;
+            document.getElementById('oddThHold').innerText = "零股盤中/盤後 (加碼後)";
+            document.getElementById('oddThDayTrade').innerText = "零股當沖 (加碼後)";
+
+            let html = "";
+            for (let i = 1; i <= count; i++) {
+                let oldPrice = document.getElementById(`oddAddonPrice${i}`) ? document.getElementById(`oddAddonPrice${i}`).value : '';
+                let oldQty = document.getElementById(`oddAddonQty${i}`) ? document.getElementById(`oddAddonQty${i}`).value : '';
+                html += `<div class="addon-row"><span>第 ${i} 次</span><input type="number" id="oddAddonPrice${i}" class="addon-price-odd" placeholder="加碼價" step="0.1" value="${oldPrice}" oninput="calculateOddWeightedAverage()"><input type="number" id="oddAddonQty${i}" class="addon-qty-odd" placeholder="股數" min="1" step="1" value="${oldQty}" oninput="calculateOddWeightedAverage()"></div>`;
+            }
+            container.innerHTML = html;
+            calculateOddWeightedAverage(); 
+        } else {
+            clearOddAddons();
+        }
+    }
+
+    function calculateOddWeightedAverage() {
+        if (oddOriginalCost === null || oddOriginalShares === null) return;
+        let totalCostAmount = oddOriginalCost * oddOriginalShares, totalVolume = oddOriginalShares;
+        const addonPrices = document.querySelectorAll('.addon-price-odd');
+        const addonQtys = document.querySelectorAll('.addon-qty-odd');
+        for (let i = 0; i < addonPrices.length; i++) {
+            let p = parseFloat(addonPrices[i].value), q = parseInt(addonQtys[i].value);
+            if (!isNaN(p) && !isNaN(q) && p > 0 && q > 0) {
+                totalCostAmount += p * q; totalVolume += q;
+            }
+        }
+        document.getElementById('oddCost').value = (totalCostAmount / totalVolume).toFixed(2);
+        document.getElementById('oddShares').value = totalVolume;
+        adjustTickSize(); calculateOddLot(); 
+    }
+
+    function clearOddAddons() {
+        document.getElementById('oddAddonCount').value = '';
+        document.getElementById('oddAddonRowsContainer').innerHTML = '';
+        document.getElementById('oddClearBtn').style.display = 'none';
+        
+        const costInputEl = document.getElementById('oddCost');
+        const sharesInputEl = document.getElementById('oddShares');
+        if (oddOriginalCost !== null) costInputEl.value = oddOriginalCost;
+        if (oddOriginalShares !== null) sharesInputEl.value = oddOriginalShares;
+        costInputEl.readOnly = false; sharesInputEl.readOnly = false;
+        
+        document.getElementById('oddCostStatus').innerText = ""; document.getElementById('oddCostOriginal').innerText = "";
+        document.getElementById('oddCountStatus').innerText = ""; document.getElementById('oddCountOriginal').innerText = "";
+        document.getElementById('oddThHold').innerText = "零股盤中 / 盤後 (留倉稅 0.3%)"; document.getElementById('oddThDayTrade').innerText = "零股當沖 (稅減半 0.15%)";
+        oddOriginalCost = null; oddOriginalShares = null;
+        calculateOddLot(); 
+    }
+
+    function calculateOddLot() {
+        const cost = parseFloat(document.getElementById('oddCost').value);
+        const price = parseFloat(document.getElementById('oddPrice').value);
+        const shares = parseInt(document.getElementById('oddShares').value) || 1;
+        const discountInput = document.getElementById('oddDiscount').value;
+        const minFee = parseInt(document.getElementById('oddMinFee').value) || 1;
+        const isShort = document.querySelector('input[name="oddDirection"][value="short"]').checked;
+
+        const resultArea = document.getElementById('oddResultArea');
+        if (isNaN(cost) || isNaN(price)) { resultArea.style.display = "none"; return; }
+        resultArea.style.display = "block";
+
+        const indepBreakdown = document.getElementById('oddIndependentBreakdown');
+        const indepBody = document.getElementById('oddIndependentBody');
+        indepBody.innerHTML = ""; 
+
+        let isAddonMode = (oddOriginalCost !== null && oddOriginalShares !== null);
+        let aggOvernightTotal = 0, aggDayTradeTotal = 0, aggInvestedTotal = 0, aggTotalFee = 0;
+
+        if (isAddonMode) {
+            indepBreakdown.style.display = "block";
+            let initData = calculateOddSingleBatch(oddOriginalCost, oddOriginalShares, price, discountInput, minFee, isShort);
+            aggOvernightTotal += initData.overnightTotal; aggDayTradeTotal += initData.dayTradeTotal; 
+            aggInvestedTotal += initData.totalInvestedAmount; aggTotalFee += initData.totalFee;
+            indepBody.innerHTML += createIndepRowHTML("初始部位", oddOriginalCost, oddOriginalShares, initData);
+
+            const addonPrices = document.querySelectorAll('.addon-price-odd');
+            const addonQtys = document.querySelectorAll('.addon-qty-odd');
+            for (let i = 0; i < addonPrices.length; i++) {
+                let p = parseFloat(addonPrices[i].value), q = parseInt(addonQtys[i].value);
+                if (!isNaN(p) && !isNaN(q) && p > 0 && q > 0) {
+                    let addonData = calculateOddSingleBatch(p, q, price, discountInput, minFee, isShort);
+                    aggOvernightTotal += addonData.overnightTotal; aggDayTradeTotal += addonData.dayTradeTotal; 
+                    aggInvestedTotal += addonData.totalInvestedAmount; aggTotalFee += addonData.totalFee;
+                    indepBody.innerHTML += createIndepRowHTML(`第 ${i+1} 次`, p, q, addonData);
+                }
+            }
+        } else {
+            indepBreakdown.style.display = "none";
+            let baseData = calculateOddSingleBatch(cost, shares, price, discountInput, minFee, isShort);
+            aggOvernightTotal = baseData.overnightTotal; aggDayTradeTotal = baseData.dayTradeTotal; 
+            aggInvestedTotal = baseData.totalInvestedAmount; aggTotalFee = baseData.totalFee;
+        }
+
+        let cO = aggOvernightTotal > 0 ? "profit" : (aggOvernightTotal < 0 ? "loss" : ""), sO = aggOvernightTotal > 0 ? "+" : "";
+        let cD = aggDayTradeTotal > 0 ? "profit" : (aggDayTradeTotal < 0 ? "loss" : ""), sD = aggDayTradeTotal > 0 ? "+" : "";
+
+        document.getElementById('oddResultBody').innerHTML = `<tr>
+            <td>${shares} 股</td>
+            <td class="${cO}">${sO}${Math.round(aggOvernightTotal).toLocaleString()} 元 <br>${getRoiHtml(aggOvernightTotal, aggInvestedTotal)}</td>
+            <td style="font-size:13px; color:#666;">${aggTotalFee} 元</td>
+            <td class="border-left">${shares} 股</td>
+            <td class="${cD}">${sD}${Math.round(aggDayTradeTotal).toLocaleString()} 元 <br>${getRoiHtml(aggDayTradeTotal, aggInvestedTotal)}</td>
+            <td style="font-size:13px; color:#666;">${aggTotalFee} 元</td>
+        </tr>`;
+    }
+
+    ['oddCost', 'oddPrice', 'oddShares', 'oddDiscount', 'oddMinFee'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => { adjustTickSize(); calculateOddLot(); });
+    });
+    document.querySelectorAll('input[name="oddDirection"]').forEach(r => r.addEventListener('change', calculateOddLot));
+
+    // ==========================================
+    // V2.0 期貨模式邏輯
+    // ==========================================
+    function calculateFutures() {
+        const multiplier = parseInt(document.getElementById('futType').value);
+        const inPt = parseFloat(document.getElementById('futIn').value);
+        const outPt = parseFloat(document.getElementById('futOut').value);
+        const lots = parseInt(document.getElementById('futLots').value) || 1;
+        const feePerLot = parseInt(document.getElementById('futFee').value) || 0;
+        const isShort = document.querySelector('input[name="futDirection"][value="short"]').checked;
+
+        const resultArea = document.getElementById('futResultArea');
+        if (isNaN(inPt) || isNaN(outPt)) { resultArea.style.display = "none"; return; }
+        resultArea.style.display = "block";
+
+        let diff = isShort ? (inPt - outPt) : (outPt - inPt);
+        let grossProfit = diff * multiplier * lots;
+        let totalFee = feePerLot * lots * 2; 
+        
+        let taxIn = Math.round(inPt * multiplier * lots * 0.00002);
+        let taxOut = Math.round(outPt * multiplier * lots * 0.00002);
+        let totalTax = taxIn + taxOut;
+
+        let netProfit = grossProfit - totalFee - totalTax;
+
+        let costPoints = (totalFee + totalTax) / (multiplier * lots);
+        let breakEvenPoints = Math.ceil(costPoints * 100) / 100;
+
+        let cNet = netProfit > 0 ? "profit" : (netProfit < 0 ? "loss" : ""), sNet = netProfit > 0 ? "+" : "";
+        let cDiff = diff > 0 ? "profit" : (diff < 0 ? "loss" : ""), sDiff = diff > 0 ? "+" : "";
+
+        document.getElementById('futResultBody').innerHTML = `<tr>
+            <td>${lots} 口</td>
+            <td class="${cDiff}">${sDiff}${diff} 點</td>
+            <td style="font-size:14px; color:#555; font-weight:bold;">${breakEvenPoints} 點回本</td>
+            <td class="${cNet}" style="font-size:1.1em;">${sNet}${netProfit.toLocaleString()} 元</td>
+        </tr>`;
+    }
+
+    ['futType', 'futIn', 'futOut', 'futLots', 'futFee'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calculateFutures);
+    });
+    document.querySelectorAll('input[name="futDirection"]').forEach(r => r.addEventListener('change', calculateFutures));
+
+</script>
+
+</body>
+</html>
